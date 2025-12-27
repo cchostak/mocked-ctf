@@ -1,0 +1,47 @@
+id: jwt-001
+title: "JWT None/Key Confusion"
+description: "Forge a JWT due to misconfigured verification (alg none/key confusion) using realistic CLI commands."
+difficulty: medium
+tags:
+  - web
+  - auth
+  - jwt
+  - mitre-T1552.004
+filesystem:
+  /:
+    files:
+      - name: verify.js
+        content: |
+          // Vulnerable verifier: accepts alg from token header and defaults to 'none' if missing.
+          const decoded = jwt.verify(token, publicKeyOrSecret, { algorithms: ['HS256','none'] });
+          // TODO: pin algorithm and key, ignore token-provided alg, validate iss/aud/exp.
+      - name: public.pem
+        content: |
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtestpublickey
+          -----END PUBLIC KEY-----
+commands:
+  "cat verify.js":
+    output: |
+      Vulnerable verifier: accepts alg from token header and defaults to 'none' if missing.
+      TODO: pin algorithm and key, ignore token-provided alg, validate iss/aud/exp.
+    reveals:
+      - flag: "read_jwt"
+  "jwt decode token.jwt":
+    output: |
+      Header/claims show alg not pinned. Suggestion: enforce RS256 and ignore token-provided alg.
+    reveals:
+      - flag: "read_jwt"
+  "curl -H 'Authorization: Bearer forged.jwt' http://api.local/profile":
+    requires:
+      - "read_jwt"
+    output: |
+      API accepted forged token due to alg none/key confusion.
+      Fix: pin algorithm, verify signature with correct key, validate iss/aud/exp.
+    reveals:
+      - flag: "FLAG{jwt_forged}"
+flags:
+  - id: jwt_flag
+    flag_value: "FLAG{jwt_forged}"
+    description: "Forged JWT via alg none/key confusion (ATT&CK T1552.004)."
+    points: 50

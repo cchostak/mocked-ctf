@@ -1,0 +1,50 @@
+id: depconf-001
+title: "Dependency Confusion"
+description: "Discover a public-package shadowing an internal name and fix with scoped deps/locks and registry pinning."
+difficulty: medium
+tags:
+  - supply-chain
+  - mitre-T1195
+filesystem:
+  /:
+    files:
+      - name: package.json
+        content: |
+          {
+            "name": "internal-app",
+            "dependencies": {
+              "internal-lib": "1.0.0"
+            }
+          }
+          // TODO: scope internal packages (@org/internal-lib) and use lockfiles.
+commands:
+  "cat package.json":
+    output: |
+      dependencies: { "internal-lib": "1.0.0" }
+      TODO: scope internal packages and pin with lockfiles.
+    reveals:
+      - flag: "read_manifest"
+  "npm config get registry":
+    output: "https://registry.npmjs.org/"
+  "npm install internal-lib":
+    requires:
+      - "read_manifest"
+    output: |
+      Pulled malicious public internal-lib@1.0.0 that exfiltrates env vars.
+      Fix: publish internal packages to private registry with scoped names; use lockfiles.
+    reveals:
+      - flag: "FLAG{dep_confusion}"
+  "cat package-lock.json":
+    output: |
+      Lockfile missing; dependencies not pinned. Add lockfile and private scope (@org/internal-lib).
+    reveals:
+      - flag: "FLAG{lock_missing}"
+flags:
+  - id: depconf_flag
+    flag_value: "FLAG{dep_confusion}"
+    description: "Identified dependency confusion risk (ATT&CK T1195) and scoped/internalized deps."
+    points: 45
+  - id: lock_flag
+    flag_value: "FLAG{lock_missing}"
+    description: "Detected missing lockfile and need for registry pinning."
+    points: 25

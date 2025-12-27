@@ -1,0 +1,42 @@
+id: cmdinj-001
+title: "Command Injection in File Processor"
+description: "Identify shell injection in an image processor; exploit with `;` and fix with safe subprocess."
+difficulty: medium
+tags:
+  - web
+  - cmdi
+  - mitre-T1059
+filesystem:
+  /:
+    files:
+      - name: processor.py
+        content: |
+          def process(filename):
+              # Vulnerable: directly interpolates user input into shell command.
+              cmd = f"convert {filename} -resize 200x200 out.png"
+              os.system(cmd)
+          # TODO: use a safe subprocess call with an allowlist of filenames.
+commands:
+  "cat processor.py":
+    output: |
+      process(filename):
+        cmd = f"convert {filename} -resize 200x200 out.png"
+        os.system(cmd)
+      TODO: use safe subprocess + allowlist.
+    reveals:
+      - flag: "read_code"
+  "convert avatar.jpg":
+    output: "convert avatar.jpg -resize 200x200 out.png (simulated)"
+  "convert \"avatar.jpg; cat /etc/passwd\"":
+    requires:
+      - "read_code"
+    output: |
+      Command injection succeeded. /etc/passwd contents exposed.
+      Mitigation: avoid shell, use subprocess with args, validate filenames.
+    reveals:
+      - flag: "FLAG{cmdi_shell}"
+flags:
+  - id: cmdi_flag
+    flag_value: "FLAG{cmdi_shell}"
+    description: "Exploited shell injection (ATT&CK T1059) in image processor; must replace with safe subprocess."
+    points: 50

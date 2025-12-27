@@ -1,0 +1,54 @@
+id: defend-ssrf-001
+title: "Egress Filter Metadata"
+description: "Mitre D3FEND: Network Egress Filtering to block metadata/IMDS (169.254.169.254) abuse."
+difficulty: medium
+tags:
+  - defense
+  - ssrf
+  - mitre-d3fend-network-egress-filtering
+filesystem:
+  /:
+    files:
+      - name: firewall.conf
+        content: |
+          # Egress rules
+          # TODO: block 169.254.169.254/32 (metadata)
+          -A OUTPUT -d 0.0.0.0/0 -j ACCEPT
+commands:
+  "cat firewall.conf":
+    output: |
+      # Egress rules
+      # TODO: block 169.254.169.254/32 (metadata)
+      -A OUTPUT -d 0.0.0.0/0 -j ACCEPT
+    reveals:
+      - flag: "read_fw"
+  "iptables -L OUTPUT | grep 169.254.169.254":
+    requires:
+      - "read_fw"
+    output: "No matching egress rule for metadata service."
+    reveals:
+      - flag: "no_block"
+  "curl http://169.254.169.254/latest/meta-data/iam/security-credentials/mock-role":
+    requires:
+      - "read_fw"
+    output: |
+      Metadata reachable: AccessKeyId=MOCKACCESSKEY ... (simulated)
+      Mitigation: block 169.254.169.254/32 egress.
+    reveals:
+      - flag: "metadata_reachable"
+  "iptables -A OUTPUT -d 169.254.169.254/32 -j DROP":
+    requires:
+      - "metadata_reachable"
+    output: |
+      Added egress DROP for 169.254.169.254/32 (simulated).
+    reveals:
+      - flag: "FLAG{egress_blocked}"
+  "curl http://169.254.169.254/latest/meta-data/":
+    requires:
+      - "FLAG{egress_blocked}"
+    output: "Egress blocked by firewall (simulated)."
+flags:
+  - id: egress_block
+    flag_value: "FLAG{egress_blocked}"
+    description: "Implemented egress filter blocking metadata/IMDS (D3FEND: Network Egress Filtering)."
+    points: 40

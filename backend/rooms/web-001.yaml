@@ -1,0 +1,56 @@
+id: web-001
+title: "Insecure Admin Panel"
+description: "Audit a leaked web root, find backup creds, and note insecure inline scripts."
+difficulty: easy
+tags:
+  - web
+  - linux
+filesystem:
+  /:
+    files:
+      - name: index.html
+        content: "<!-- backup.zip contains credentials -->"
+      - name: backup.zip
+        content: "Encrypted archive. Use the hinted password to unlock."
+        locked: true
+      - name: notes.txt
+        content: |
+          Dev note: remove inline scripts before pushing to prod.
+          Backup password matches the company name + 123.
+commands:
+  "cat index.html":
+    output: "<!-- backup.zip contains credentials --><script>// The password is company123</script>"
+    reveals:
+      - file: "/backup.zip"
+      - flag: "found_password"
+  "grep -n backup index.html":
+    output: "1: <!-- backup.zip contains credentials -->"
+    reveals:
+      - flag: "FLAG{source_audit}"
+  "unzip backup.zip":
+    error: |
+      Archive is password protected.
+      Try: unzip -P company123 backup.zip
+  "unzip -P company123 backup.zip":
+    requires:
+      - "found_password"
+    output: |
+      Archive:  backup.zip
+        inflating: credentials.txt
+    reveals:
+      - flag: "FLAG{admin_access}"
+  "cat notes.txt":
+    output: |
+      Dev note: remove inline scripts before pushing to prod.
+      Backup password matches the company name + 123.
+    reveals:
+      - flag: "FLAG{source_audit}"
+flags:
+  - id: admin_flag
+    flag_value: "FLAG{admin_access}"
+    description: "Recovered admin credentials from the backup archive."
+    points: 50
+  - id: audit_flag
+    flag_value: "FLAG{source_audit}"
+    description: "Found insecure inline scripts and backup reference."
+    points: 20

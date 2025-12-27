@@ -1,0 +1,39 @@
+id: creds-001
+title: "Hardcoded Secrets in Repo"
+description: "Use grep to find leaked API keys in source and propose rotation/removal."
+difficulty: easy
+tags:
+  - web
+  - secrets
+  - mitre-T1552.001
+filesystem:
+  /:
+    files:
+      - name: README.txt
+        content: |
+          Security review note: API keys must live in env vars and be rotated if leaked.
+          This repo snapshot still contains old creds. Find and report.
+      - name: config.py
+        content: |
+          API_KEY = "sk_live_12345"
+          SERVICE_URL = "https://api.example.internal"
+          # TODO: move API_KEY to environment variable and rotate immediately.
+commands:
+  "cat config.py":
+    output: |
+      API_KEY = "sk_live_12345"
+      SERVICE_URL = "https://api.example.internal"
+      # TODO: move API_KEY to environment variable and rotate immediately.
+    reveals:
+      - flag: "FLAG{hardcoded_secret}"
+  "rg \"API_KEY\" .":
+    output: |
+      config.py
+      1:API_KEY = "sk_live_12345"
+    reveals:
+      - flag: "FLAG{hardcoded_secret}"
+flags:
+  - id: secret_leak
+    flag_value: "FLAG{hardcoded_secret}"
+    description: "Discovered hardcoded API key (ATT&CK T1552.001) and needs rotation."
+    points: 30

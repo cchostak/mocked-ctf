@@ -1,0 +1,52 @@
+id: iam-001
+title: "Wildcard IAM PassRole"
+description: "Spot an over-permissive IAM PassRole and simulate escalation with realistic IAM CLI steps."
+difficulty: medium
+tags:
+  - cloud
+  - iam
+  - mitre-T1068
+filesystem:
+  /:
+    files:
+      - name: policy.json
+        content: |
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "iam:PassRole",
+                "Resource": "*"
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:RunInstances",
+                  "ecs:RunTask"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+          # TODO: restrict PassRole to specific ARNs and scopes.
+commands:
+  "cat policy.json":
+    output: |
+      iam:PassRole is wildcarded. This allows attaching any role to compute.
+      TODO: restrict PassRole to specific ARNs and scopes.
+    reveals:
+      - flag: "read_policy"
+  "aws iam simulate-custom-policy":
+    requires:
+      - "read_policy"
+    output: |
+      Escalation simulated: attacker passed Admin role to a task and gained full access.
+      Mitigation: restrict PassRole to approved roles and pair with condition keys.
+    reveals:
+      - flag: "FLAG{iam_passrole}"
+flags:
+  - id: iam_flag
+    flag_value: "FLAG{iam_passrole}"
+    description: "Identified wildcard PassRole privilege escalation (ATT&CK T1068)."
+    points: 50

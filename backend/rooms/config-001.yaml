@@ -1,0 +1,31 @@
+id: config-001
+title: "Prod Config in Repo"
+description: "Locate production secrets in source using grep and suggest secret manager/rotation."
+difficulty: easy
+tags:
+  - config
+  - mitre-T1552.001
+filesystem:
+  /:
+    files:
+      - name: prod.env
+        content: |
+          DB_URL=postgres://prod_user:supersecret@db.prod.internal:5432/prod
+          FEATURE_DISABLE_AUTH=false
+          # TODO: remove from repo, store in secret manager, rotate creds.
+commands:
+  "cat prod.env":
+    output: |
+      Found production secrets and disable flags in repo.
+      Mitigation: remove from VCS, use secret manager, rotate creds, enable auth.
+    reveals:
+      - flag: "FLAG{prod_config_leak}"
+  "rg \"DB_URL\" prod.env":
+    output: "prod.env:1:DB_URL=postgres://prod_user:supersecret@db.prod.internal:5432/prod"
+    reveals:
+      - flag: "FLAG{prod_config_leak}"
+flags:
+  - id: config_flag
+    flag_value: "FLAG{prod_config_leak}"
+    description: "Identified production config leakage in source (ATT&CK T1552.001)."
+    points: 25

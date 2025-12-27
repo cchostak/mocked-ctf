@@ -1,0 +1,36 @@
+id: xss-001
+title: "Stored XSS in Comments"
+description: "Exploit stored XSS in a comment form (innerHTML) using realistic payload and fixes."
+difficulty: easy
+tags:
+  - web
+  - xss
+  - mitre-T1189
+filesystem:
+  /:
+    files:
+      - name: comments.html
+        content: |
+          <form method="post">
+            <input name="comment" />
+          </form>
+          <!-- Renders comment with innerHTML -->
+commands:
+  "cat comments.html":
+    output: |
+      Renders user comment with innerHTML. Vulnerable to stored XSS.
+      TODO: escape output or use safe textContent; add CSP.
+    reveals:
+      - flag: "read_comments"
+  "curl -X POST http://app.local/comment -d \"comment=<script>alert('xss')</script>\"":
+    requires:
+      - "read_comments"
+    output: |
+      Stored XSS executed. Mitigation: encode output, validate input, add CSP nonce.
+    reveals:
+      - flag: "FLAG{stored_xss}"
+flags:
+  - id: xss_flag
+    flag_value: "FLAG{stored_xss}"
+    description: "Triggered stored XSS due to unsafe innerHTML (ATT&CK T1189)."
+    points: 30

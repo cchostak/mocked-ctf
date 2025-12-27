@@ -1,0 +1,47 @@
+id: audit-001
+title: "Missing Audit Logging for Admin Actions"
+description: "Illustrate absence of audit logs on privileged actions with simulated deletes; add remediation guidance."
+difficulty: easy
+tags:
+  - detection
+  - logging
+  - mitre-T1078
+filesystem:
+  /:
+    files:
+      - name: admin.py
+        content: |
+          def delete_user(user_id, actor):
+              # Vulnerable: no audit log of who deleted whom.
+              db.delete(user_id)
+          # TODO: emit structured audit logs with actor, target, timestamp, outcome.
+commands:
+  "cat admin.py":
+    output: |
+      delete_user lacks audit logging. TODO: log actor, target, timestamp, outcome.
+    reveals:
+      - flag: "read_admin"
+  "grep -n delete admin.py":
+    output: "1: def delete_user(user_id, actor):"
+    reveals:
+      - flag: "read_admin"
+  "simulate delete user123 actor=alice":
+    requires:
+      - "read_admin"
+    output: |
+      User deleted silently. Risk: no accountability. Add audit trail and least privilege.
+      Expected log: actor=alice action=delete_user target=user123 outcome=success ts=...
+    reveals:
+      - flag: "FLAG{audit_needed}"
+  "propose audit schema":
+    requires:
+      - "FLAG{audit_needed}"
+    output: |
+      Audit schema: {actor, action, target, ts, outcome, correlation_id}. Store immutably and alert on anomalies.
+    reveals:
+      - flag: "FLAG{audit_needed}"
+flags:
+  - id: audit_flag
+    flag_value: "FLAG{audit_needed}"
+    description: "Detected missing audit logging for privileged action (ATT&CK T1078 accountability gap)."
+    points: 30

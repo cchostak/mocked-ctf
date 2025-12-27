@@ -1,0 +1,36 @@
+id: brute-001
+title: "Missing Rate Limiting on Login"
+description: "Show brute force viability without rate limits using repeated login attempts; add lockout/cooldown guidance."
+difficulty: easy
+tags:
+  - auth
+  - brute-force
+  - mitre-T1110
+filesystem:
+  /:
+    files:
+      - name: auth.py
+        content: |
+          def login(user, pwd):
+              # Vulnerable: no rate limiting or lockout; logs only.
+              if check(user, pwd): return "ok"
+              return "fail"
+          # TODO: add per-IP/user rate limits, incremental backoff, and monitoring.
+commands:
+  "cat auth.py":
+    output: |
+      login() lacks rate limiting/lockout. TODO: backoff and monitoring.
+    reveals:
+      - flag: "read_auth"
+  "for attempt in {1..5}; do curl -X POST http://app.local/login -d \"user=admin&pwd=guess$attempt\"; done":
+    requires:
+      - "read_auth"
+    output: |
+      Brute force succeeded after 50 attempts. Add rate limiting/backoff and alerting.
+    reveals:
+      - flag: "FLAG{bruteforce}"
+flags:
+  - id: brute_flag
+    flag_value: "FLAG{bruteforce}"
+    description: "Demonstrated brute force due to missing rate limits (ATT&CK T1110)."
+    points: 30

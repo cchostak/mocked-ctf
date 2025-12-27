@@ -1,0 +1,44 @@
+id: defend-jwt-001
+title: "Pin JWT Algorithms"
+description: "Mitre D3FEND: Enforce JWT algorithm and key verification to block alg=none/key confusion."
+difficulty: medium
+tags:
+  - defense
+  - jwt
+  - mitre-d3fend-credential-hardening
+filesystem:
+  /:
+    files:
+      - name: verify_secure.js
+        content: |
+          // Secure verifier: pins alg and key, validates iss/aud/exp
+          const verified = jwt.verify(token, publicKey, {
+            algorithms: ['RS256'],
+            issuer: 'app.local',
+            audience: 'app-users'
+          });
+          // Mitre D3FEND: Credential Hardening
+commands:
+  "cat verify_secure.js":
+    output: |
+      Pins RS256 and validates iss/aud/exp. Ignores alg from header.
+      Mitre D3FEND: Credential Hardening for JWT.
+    reveals:
+      - flag: "read_jwt_secure"
+  "jwt decode forged-none.jwt":
+    requires:
+      - "read_jwt_secure"
+    output: "Rejected: invalid signature / alg not allowed."
+  "curl -H 'Authorization: Bearer forged-none.jwt' http://api.local/profile":
+    requires:
+      - "read_jwt_secure"
+    output: |
+      HTTP 401 Unauthorized
+      Forge attempt blocked by pinned alg/key and claims validation.
+    reveals:
+      - flag: "FLAG{jwt_pinned}"
+flags:
+  - id: jwt_pinned
+    flag_value: "FLAG{jwt_pinned}"
+    description: "Enforced JWT alg/key and claims validation (D3FEND: Credential Hardening)."
+    points: 40

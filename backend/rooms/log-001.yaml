@@ -1,0 +1,36 @@
+id: log-001
+title: "Log Injection / Poisoning"
+description: "Inject control chars into logs using a realistic User-Agent payload; propose sanitization/structured logs."
+difficulty: easy
+tags:
+  - logging
+  - mitre-T1070
+filesystem:
+  /:
+    files:
+      - name: logger.py
+        content: |
+          def log_request(user_agent):
+              # Vulnerable: writes raw user input to logs.
+              print(f"[INFO] user_agent={user_agent}")
+          # TODO: sanitize or structure logs (JSON) and avoid control chars.
+commands:
+  "cat logger.py":
+    output: |
+      log_request(user_agent):
+        print(f"[INFO] user_agent={user_agent}")
+      TODO: sanitize/structure logs.
+    reveals:
+      - flag: "read_log_code"
+  "curl -H \"User-Agent: ]\\u001b[31mPOISONED\\u001b[0m\" http://app.local/":
+    requires:
+      - "read_log_code"
+    output: |
+      Log line corrupted by control characters. Mitigation: escape/sanitize and structure logs.
+    reveals:
+      - flag: "FLAG{log_poison}"
+flags:
+  - id: log_flag
+    flag_value: "FLAG{log_poison}"
+    description: "Demonstrated log injection/poisoning (ATT&CK T1070) and need for structured logs."
+    points: 35

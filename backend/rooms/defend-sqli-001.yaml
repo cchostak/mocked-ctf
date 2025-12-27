@@ -1,0 +1,44 @@
+id: defend-sqli-001
+title: "SQL Parameterization Defense"
+description: "Mitre D3FEND: SQL Parameterization to prevent login bypass via injection."
+difficulty: easy
+tags:
+  - defense
+  - sqli
+  - mitre-d3fend-sql-parameterization
+filesystem:
+  /:
+    files:
+      - name: secure_server.js
+        content: |
+          // Secure login handler with parameterized query
+          const query = "SELECT * FROM users WHERE email = $1 AND password = $2";
+          const row = await db.query(query, [user, pass]);
+          // Mitre D3FEND: SQL Parameterization
+commands:
+  "cat secure_server.js":
+    output: |
+      Secure login handler:
+      SELECT * FROM users WHERE email = $1 AND password = $2
+      Mitre D3FEND: SQL Parameterization
+    reveals:
+      - flag: "read_secure_code"
+  "psql -c \"\\echo :\"":
+    output: "psql client ready (simulated)."
+  "psql -c \"PREPARE login AS SELECT * FROM users WHERE email = $1 AND password = $2;\"":
+    requires:
+      - "read_secure_code"
+    output: "PREPARE"
+  "curl -X POST http://app.local/login -d \"email=admin@example.com' OR '1'='1&password=anything\"":
+    requires:
+      - "read_secure_code"
+    output: |
+      HTTP 401 Unauthorized
+      Injection blocked by prepared statement.
+    reveals:
+      - flag: "FLAG{param_enforced}"
+flags:
+  - id: param_enforced
+    flag_value: "FLAG{param_enforced}"
+    description: "Verified SQL parameterization stops injection (D3FEND: SQL Parameterization)."
+    points: 40

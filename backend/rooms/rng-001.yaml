@@ -1,0 +1,40 @@
+id: rng-001
+title: "Predictable Tokens"
+description: "Tokens generated with weak randomness are guessable; demonstrate prediction and fix with secure RNG."
+difficulty: easy
+tags:
+  - crypto
+  - mitre-T1600
+filesystem:
+  /:
+    files:
+      - name: token.py
+        content: |
+          import random
+          def generate():
+              return str(random.random()).replace("0.","TOKEN_")
+          # TODO: use secrets.token_urlsafe().
+commands:
+  "cat token.py":
+    output: |
+      generate(): return random.random(). TODO: use secrets.token_urlsafe().
+    reveals:
+      - flag: "read_rng"
+  "python -c \"import random; print('TOKEN_' + str(random.random()))\"":
+    output: "TOKEN_0.123456789"
+  "python -c \"import random; random.seed(1); print('TOKEN_' + str(random.random()))\"":
+    requires:
+      - "read_rng"
+    output: "TOKEN_0.13436424411240122"
+  "predict token":
+    requires:
+      - "read_rng"
+    output: |
+      Tokens are predictable. Use secrets.token_urlsafe() for session/CSRF tokens.
+    reveals:
+      - flag: "FLAG{weak_rng}"
+flags:
+  - id: rng_flag
+    flag_value: "FLAG{weak_rng}"
+    description: "Showed predictable token generation (ATT&CK T1600) and required secure RNG."
+    points: 30
